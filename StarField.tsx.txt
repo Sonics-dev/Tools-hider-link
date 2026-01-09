@@ -1,0 +1,87 @@
+
+import React, { useEffect, useRef } from "react";
+import { Star } from "../types";
+
+export const StarField: React.FC = () => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let width = 0;
+    let height = 0;
+
+    const resizeCanvas = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+    };
+    
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    const stars: Star[] = [];
+    const starCount = 150; // Increased density for a better visual effect
+
+    const createStar = (initialY: boolean = false): Star => ({
+      x: Math.random() * width,
+      y: initialY ? Math.random() * height : -20,
+      size: Math.random() * 2 + 0.5,
+      speedY: Math.random() * 1.5 + 0.5, // Constant falling speed for the "bumabagsak" effect
+      opacity: Math.random() * 0.4 + 0.1,
+    });
+
+    // Populate initial stars so the screen isn't empty on load
+    for (let i = 0; i < starCount; i++) {
+      stars.push(createStar(true));
+    }
+
+    let animationFrameId: number;
+    const render = () => {
+      ctx.clearRect(0, 0, width, height);
+
+      stars.forEach((star) => {
+        ctx.beginPath();
+        ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+        
+        // Add subtle glow to the falling dots
+        ctx.shadowBlur = 4;
+        ctx.shadowColor = 'rgba(255, 255, 255, 0.3)';
+        ctx.fillStyle = `rgba(255, 255, 255, ${star.opacity})`;
+        ctx.fill();
+
+        // Move the star down continuously
+        star.y += star.speedY;
+
+        // Reset if it goes off screen
+        if (star.y > height) {
+          star.y = -10;
+          star.x = Math.random() * width;
+        }
+      });
+
+      animationFrameId = requestAnimationFrame(render);
+    };
+
+    // Start the animation loop immediately on mount
+    render();
+
+    return () => {
+      window.removeEventListener("resize", resizeCanvas);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
+
+  return (
+    <canvas 
+      ref={canvasRef} 
+      className="fixed inset-0 w-full h-full pointer-events-none z-[100] opacity-80" 
+      style={{ mixBlendMode: 'screen' }}
+    />
+  );
+};
